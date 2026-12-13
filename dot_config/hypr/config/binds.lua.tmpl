@@ -21,7 +21,7 @@ hl.bind(mainMod .. " + code:49", hl.dsp.exec_cmd("~/.scripts/monitor-backlight.s
 hl.bind(mainMod .. " + Tab", hl.dsp.exec_cmd("~/.scripts/audio-cycle.sh sink"))
 hl.bind(mainModShift .. " + Tab", hl.dsp.exec_cmd("~/.scripts/audio-cycle.sh source"))
 hl.bind(mainModShift .. " + D", hl.dsp.exec_cmd("~/.scripts/dictate/dictate.sh --minishell"))
-hl.bind(mainModShift .. " + R", hl.dsp.exec_cmd("bash -c 'hyprctl reload; pkill -9 qs; uwsm app -- ~/minishell/run.sh'"))
+hl.bind(mainModShift .. " + R", hl.dsp.exec_cmd("bash -c 'hyprctl reload; uwsm app -- ~/minishell/run.sh --restart'"))
 hl.bind(mainMod .. " + F", fullscreen.toggle_max)
 hl.bind(mainModShift .. " + F", fullscreen.toggle_soft)
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
