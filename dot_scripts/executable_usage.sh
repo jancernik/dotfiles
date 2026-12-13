@@ -16,7 +16,7 @@ CSWAP_CACHE="$HOME_DIR/.local/share/claude-swap/cache/usage.json"
 CSWAP_SEQ="$HOME_DIR/.local/share/claude-swap/sequence.json"
 CLAUDE_CREDS="$HOME_DIR/.claude/.credentials.json"
 CLAUDE_JSON="$HOME_DIR/.claude.json"
-CODEX_AUTH="$HOME_DIR/.codex/auth.json"
+CODEX_AUTH="${CODEX_HOME:-$HOME_DIR/.codex}/auth.json"
 PI_AUTH="$HOME_DIR/.pi/agent/auth.json"
 OC_AUTH_A="$HOME_DIR/.local/share/opencode/auth.json"
 OC_AUTH_B="$HOME_DIR/.config/opencode/auth.json"
@@ -399,18 +399,20 @@ fetch_codex() {
   OUT=$1
   : >"$OUT"
   local norm=$2
-  if [[ ! -f $CODEX_AUTH ]]; then
-    emit_card "" "Codex" "" 0
-    emit_err "not logged in (~/.codex/auth.json missing)"
-    printf '{"cards": []}' >"$norm"
-    return
+  local tok="" acct=""
+  if [[ -f $CODEX_AUTH ]]; then
+    tok=$(jq -r '.tokens.access_token | strings' "$CODEX_AUTH" 2>/dev/null || true)
+    acct=$(jq -r '.tokens.account_id | strings' "$CODEX_AUTH" 2>/dev/null || true)
   fi
-  local tok acct
-  tok=$(jq -r '.tokens.access_token // empty' "$CODEX_AUTH" 2>/dev/null || true)
-  acct=$(jq -r '.tokens.account_id // empty' "$CODEX_AUTH" 2>/dev/null || true)
+  if [[ -z $tok && -f $PI_AUTH ]]; then
+    tok=$(jq -r '."openai-codex" | select(.type == "oauth") | .access | strings' \
+      "$PI_AUTH" 2>/dev/null || true)
+    acct=$(jq -r '."openai-codex" | select(.type == "oauth") | .accountId | strings' \
+      "$PI_AUTH" 2>/dev/null || true)
+  fi
   if [[ -z $tok ]]; then
     emit_card "" "Codex" "" 0
-    emit_err "not logged in (no access token)"
+    emit_err "not logged in (no Codex CLI or Pi OAuth access token)"
     printf '{"cards": []}' >"$norm"
     return
   fi
