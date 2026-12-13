@@ -19,7 +19,7 @@ import soundfile as sf
 from faster_whisper import WhisperModel
 
 from format_text import maybe_format
-from osd_mode import Osd, launch_or_stop, toggle
+from osd_mode import BUSY_TEXT, LOG, Osd, launch_or_stop, setup_logging, toggle
 
 RED = "\033[31m"
 ORANGE = "\033[38;5;208m"
@@ -259,6 +259,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return args
 
 
+def started_recording(osd: Osd) -> None:
+    LOG.info("recording")
+    osd.show("Recording…", "mic")
+
+
 def run(
     args: argparse.Namespace, *, wait_for_stop=None, osd: Osd | None = None
 ) -> None:
@@ -274,11 +279,12 @@ def run(
         audio_path = args.audio_file or Path(tmpdir) / "dictation.wav"
         if not args.audio_file:
             if osd:
+                osd.soon("Starting…", "mic", 0.3)
                 record_loop(
                     audio_path,
                     args.sample_rate,
                     wait_for_stop=wait_for_stop,
-                    on_started=lambda: osd.show("Recording…", "mic"),
+                    on_started=lambda: started_recording(osd),
                 )
             else:
                 record_loop(audio_path, args.sample_rate)
@@ -320,16 +326,19 @@ def run(
 def main() -> None:
     args = parse_args()
     if args.minishell_worker:
+        setup_logging()
+        osd = Osd()
 
         def job(wait_for_stop):
-            osd = Osd()
             try:
                 run(args, wait_for_stop=wait_for_stop, osd=osd)
             except BaseException:
+                LOG.exception("dictation failed")
                 osd.finish("Dictation failed", "error")
                 raise
+            LOG.info("dictation finished")
 
-        toggle(job)
+        toggle(job, on_busy=lambda: osd.flash(BUSY_TEXT, "refresh"))
     elif args.minishell:
         launch_or_stop(sys.argv[1:])
     else:
